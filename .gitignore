@@ -78,3 +78,7 @@ OPERATIONS.md
 # here makes the release build stamp dirty ("+"), which blocks promotion.
 *.bak-*
 *.bak
+
+# The corpus of the golden output test is committed on purpose, the zip, the mbox and the PST
+# in it included.
+!freeeed-processing/src/test/resources/golden/corpus/**

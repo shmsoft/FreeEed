@@ -1,0 +1,49 @@
+From alex.sender@example.com Mon Mar  2 10:00:00 2026
+From: Alex Sender <alex.sender@example.com>
+To: Robin Reader <robin.reader@example.org>
+Subject: Lunch on Thursday
+Date: Mon, 02 Mar 2026 10:12:00 +0000
+Message-ID: <golden-2@example.com>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Is Thursday at noon still good for lunch?
+
+From alex.sender@example.com Mon Mar  3 10:00:00 2026
+From: Alex Sender <alex.sender@example.com>
+To: Robin Reader <robin.reader@example.org>
+Subject: Re: Lunch on Thursday
+Date: Tue, 03 Mar 2026 10:13:00 +0000
+Message-ID: <golden-3@example.com>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Thursday works. See you at the usual place.
+
+From alex.sender@example.com Mon Mar  4 10:00:00 2026
+From: Alex Sender <alex.sender@example.com>
+To: Robin Reader <robin.reader@example.org>
+Subject: Meeting notes
+Date: Wed, 04 Mar 2026 10:14:00 +0000
+Message-ID: <golden-4@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="===============5859416237483877472=="
+
+--===============5859416237483877472==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Notes from the planning meeting are below.
+
+--===============5859416237483877472==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><h1>Planning meeting</h1><p>Budget approved for the <b>second</b>=
+ quarter.</p></body></html>
+
+--===============5859416237483877472==--
+

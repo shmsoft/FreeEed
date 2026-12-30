@@ -1,0 +1,31 @@
+# The project the golden output test processes. ${INPUT} and ${STAGE_IN_PLACE} are filled in by
+# the test. PDF imaging, OCR and HTML preview are on, so that every route through the engine
+# leaves something in the output.
+project-code=golden
+project-name=Golden output
+input=${INPUT}
+custodian=c1
+dir-active=y
+data_source=0
+stage=true
+stage-in-place=${STAGE_IN_PLACE}
+files-per-zip-staging=50
+gigs-per-zip-staging=0.1
+process-where=local
+file-system=local
+processing_engine=Standard
+metadata=standard
+metadata-file-ext=CSV
+field-separator=pipe
+load_file_format=CSV
+create-pdf=true
+add_email_attach_to_pdf=false
+preview=true
+ocr_enabled=true
+lucene_fs_index_enabled=false
+send_index_solr_enabled=true
+remove-system-files=false
+pii_active=false
+summarize_active=false
+transcribe=false
+text-in-metadata=false

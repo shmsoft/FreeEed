@@ -1,0 +1,4 @@
+  Tika server: Apache Tika 3.2.3
+  LibreOffice: LibreOffice 24.2.7.2 420(Build:2)
+  tesseract:   tesseract 5.3.4
+  readpst:     ReadPST / LibPST v0.6.76
