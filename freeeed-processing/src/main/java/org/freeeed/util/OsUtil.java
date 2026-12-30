@@ -188,9 +188,28 @@ public class OsUtil {
 
     public static List<String> runCommand(String command, boolean addErrorStream, long timeout) throws IOException {
         LOGGER.fine("Running command: " + command + " with addErrorStream = "  + addErrorStream + " and process timeout in sec " + timeout);
+        Process p = Runtime.getRuntime().exec(command);
+        return waitAndCollect(p, command, addErrorStream, timeout);
+    }
+
+    /**
+     * Runs a command given as a list of arguments, one argument per element. Nothing is split on
+     * spaces, so a path with a space in it, the path of the executable included, stays whole.
+     * The timeout, and what happens when it passes, are those of {@link #runCommand(String)}.
+     */
+    public static List<String> runCommand(List<String> command) throws IOException {
+        return runCommand(command, false, Settings.getSettings().getProcessTimeout());
+    }
+
+    public static List<String> runCommand(List<String> command, boolean addErrorStream, long timeout) throws IOException {
+        LOGGER.fine("Running command: " + command + " with addErrorStream = "  + addErrorStream + " and process timeout in sec " + timeout);
+        Process p = new ProcessBuilder(command).start();
+        return waitAndCollect(p, command.toString(), addErrorStream, timeout);
+    }
+
+    private static List<String> waitAndCollect(Process p, String command, boolean addErrorStream, long timeout) throws IOException {
         List<String> output = new ArrayList<>();
         List<String> errorOutput = new ArrayList<>();
-        Process p = Runtime.getRuntime().exec(command);
         try {
             if (!p.waitFor(timeout, TimeUnit.SECONDS)) {
                 // Forcibly kill the whole process tree, not just the parent. Wrapper
@@ -335,7 +354,9 @@ public class OsUtil {
         }
         if (!hasSOffice) {
             error = "LibreOffice is not found.\n"
-                    + "It is needed to convert office documents to PDF";
+                    + "It is needed to convert office documents to PDF.\n"
+                    + "Install LibreOffice from libreoffice.org to the default location,\n"
+                    + "then restart FreeEed.";
         }
         return error;
     }
@@ -447,10 +468,12 @@ public class OsUtil {
             if (!error.isEmpty()) {
                 errors.append(error).append("\n\n");
             }
-            error = verifySOffice();
-            if (!error.isEmpty()) {
-                errors.append(error);
-            }
+        }
+        // LibreOffice is needed on every platform. readpst, above, is not: it is not how
+        // Windows opens a PST, so reporting it missing there would be a false alarm.
+        String error = verifySOffice();
+        if (!error.isEmpty()) {
+            errors.append(error);
         }
         return errors.toString();
     }

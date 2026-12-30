@@ -16,6 +16,9 @@
  */
 package org.freeeed.print;
 
+import java.util.ArrayList;
+import java.net.URISyntaxException;
+import java.net.URI;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -217,13 +220,12 @@ public class OfficePrint implements ComponentLifecycle {
             // Use a per-invocation user profile so a shared/locked default profile
             // (from a GUI instance, the startup system check, or a prior run) cannot
             // make headless --convert-to hang on the profile lock.
-            String profileDir = new File(outputFile.getParentFile(), ".soffice_profile").getAbsolutePath();
-            String fullCommand = OsUtil.getSOfficeExecutableLocation() + " --headless "
-                    + " -env:UserInstallation=file://" + profileDir
-                    + " --convert-to pdf:writer_pdf_Export " + inputFile.getAbsolutePath()
-                    + " --outdir " + outputFile.getParentFile().getAbsolutePath();
+            File profileDir = new File(outputFile.getParentFile(), ".soffice_profile");
+            List<String> command = sofficeCommand(OsUtil.getSOfficeExecutableLocation(),
+                    inputFile.getAbsolutePath(), outputFile.getParentFile().getAbsolutePath(),
+                    profileDir.getAbsolutePath());
             try {
-                OsUtil.runCommand(fullCommand);
+                OsUtil.runCommand(command);
                 File sofficeOutputFile = new File(FilenameUtils.removeExtension(inputFile.getAbsolutePath()) + ".pdf");
                 if (sofficeOutputFile.exists()) {
                     LOGGER.info("Created PDF at: " + sofficeOutputFile);
@@ -240,5 +242,45 @@ public class OfficePrint implements ComponentLifecycle {
         }
 
         return false;
+    }
+
+    /**
+     * The LibreOffice command that converts one file to PDF, one argument per element. It is a
+     * list and not one string so that no path in it is ever split on a space: LibreOffice itself
+     * installs under "C:\Program Files" on Windows.
+     *
+     * @param soffice the LibreOffice executable
+     * @param inputFile the file to convert, absolute
+     * @param outputDir where LibreOffice writes the PDF, absolute
+     * @param profileDir the LibreOffice user profile to use for this call, absolute
+     */
+    static List<String> sofficeCommand(String soffice, String inputFile, String outputDir, String profileDir) {
+        List<String> command = new ArrayList<>();
+        command.add(soffice);
+        command.add("--headless");
+        command.add("-env:UserInstallation=" + fileUrl(profileDir));
+        command.add("--convert-to");
+        command.add("pdf:writer_pdf_Export");
+        command.add(inputFile);
+        command.add("--outdir");
+        command.add(outputDir);
+        return command;
+    }
+
+    /**
+     * The file URL of an absolute path, Windows or not: "/home/a b" gives "file:///home/a%20b",
+     * and "C:\Users\a b" gives "file:///C:/Users/a%20b". Written out here, and not left to
+     * {@link File#toURI()}, so that it gives the same answer for the same path on any platform.
+     */
+    static String fileUrl(String absolutePath) {
+        String path = absolutePath.replace('\\', '/');
+        if (!path.startsWith("/")) {
+            path = "/" + path;
+        }
+        try {
+            return new URI("file", "", path, null).toASCIIString();
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("Not a path: " + absolutePath, e);
+        }
     }
 }
