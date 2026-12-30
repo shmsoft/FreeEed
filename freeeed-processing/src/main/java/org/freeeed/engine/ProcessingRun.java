@@ -16,35 +16,47 @@
  */
 package org.freeeed.engine;
 
-import org.freeeed.mr.MetadataWriter;
-
+import java.io.IOException;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 
 /**
- * What one processing run shares between the code that lists documents and the code that
- * processes them: the options, the numbering of items, and where output goes.
+ * What the code that lists the documents of a run needs: the numbering of items, and where to
+ * hand each item over.
  */
 public final class ProcessingRun {
 
-    private final ProcessingOptions options;
-    private final MetadataWriter metadataWriter;
+    private final ItemExecutor executor;
+    private final BooleanSupplier cancelled;
     private final AtomicLong lastItemId = new AtomicLong();
 
-    public ProcessingRun(ProcessingOptions options, MetadataWriter metadataWriter) {
-        this.options = options;
-        this.metadataWriter = metadataWriter;
-    }
-
-    public ProcessingOptions getOptions() {
-        return options;
-    }
-
-    public MetadataWriter getMetadataWriter() {
-        return metadataWriter;
+    /**
+     * @param executor a started executor
+     * @param cancelled says whether the user has stopped the run
+     */
+    public ProcessingRun(ItemExecutor executor, BooleanSupplier cancelled) {
+        this.executor = executor;
+        this.cancelled = cancelled;
     }
 
     /** The id for the next item listed: 1, 2, 3 and so on, in the order of listing. */
     public long nextItemId() {
         return lastItemId.incrementAndGet();
+    }
+
+    /** Hands an item over for processing. Once the run is stopped, items are dropped. */
+    public void submit(ProcessingItem item) throws IOException, InterruptedException {
+        if (cancelled.getAsBoolean()) {
+            return;
+        }
+        executor.submit(item);
+    }
+
+    /**
+     * Returns when every item submitted so far is done with. Call it before removing files
+     * that submitted items point to.
+     */
+    public void awaitIdle() throws IOException, InterruptedException {
+        executor.awaitIdle();
     }
 }

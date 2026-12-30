@@ -54,10 +54,22 @@ public class MetadataWriter {
      */
     private String lastUniqueIdWithoutParent = null;
 
-    public void processMap(Map<String, String> value, ProcessingItem item)
+    /**
+     * Write one document to the output: its text, its native file and its PDF image into the
+     * zip, and its line into the load file.
+     *
+     * @param item the document
+     * @param metadata its metadata, with the document id and the extracted text
+     * @param imageFile its PDF image, or null if there is none
+     */
+    public void write(ProcessingItem item, DocumentMetadata metadata, File imageFile)
             throws IOException, InterruptedException {
         columnMetadata.reinit();
 
+        Map<String, String> value = new HashMap<>();
+        for (String name : metadata.names()) {
+            value.put(name, metadata.get(name));
+        }
         DocumentMetadata allMetadata = getAllMetadata(value);
 
         Metadata standardMetadata = getStandardMetadata(allMetadata);
@@ -96,8 +108,8 @@ public class MetadataWriter {
                 + new File(allMetadata.get(DocumentMetadataKeys.DOCUMENT_ORIGINAL_PATH)).getName()
                 + ".pdf";
         // TODO: @farshid, reenable pdf
-        if (value.containsKey(ParameterProcessing.NATIVE_AS_PDF)) {
-            byte[] pdfBytesWritable = Base64.getUrlDecoder().decode(value.get(ParameterProcessing.NATIVE_AS_PDF));
+        if (imageFile != null) {
+            byte[] pdfBytesWritable = Util.getFileContent(imageFile.getPath());
             if (pdfBytesWritable != null) {
                 zipFileWriter.addBinaryFile(pdfNativeEntryName, pdfBytesWritable, pdfBytesWritable.length);
                 LOGGER.fine("Processing file: " + pdfNativeEntryName);

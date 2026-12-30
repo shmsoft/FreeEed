@@ -1,6 +1,7 @@
 package org.freeeed.mr;
 
 import org.freeeed.engine.ProcessingItem;
+import org.freeeed.main.DocumentMetadata;
 import org.freeeed.main.DocumentMetadataKeys;
 import org.freeeed.main.ParameterProcessing;
 import org.freeeed.main.ZipFileWriter;
@@ -11,10 +12,9 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
+import java.nio.file.Files;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertTrue;
 
 public class MetadataWriterTest {
@@ -37,59 +37,42 @@ public class MetadataWriterTest {
     }
 
     @Test
-    public void testProcessMapWithPdf() throws IOException, InterruptedException {
-        Map<String, String> value = new HashMap<>();
-        value.put(DocumentMetadataKeys.DOCUMENT_ORIGINAL_PATH, "/data/test.txt");
-        value.put(DocumentMetadataKeys.DOCUMENT_TEXT, "test text");
-
-        // Mock PDF content with URL-safe characters (padding with - or _ if possible,
-        // or just using getUrlEncoder)
-        String pdfContent = "fake pdf content with special chars ???";
-        // We use getUrlEncoder to simulate what FileProcessor does.
-        // To ensure we have characters that differ, we can try to encode something that
-        // produces + or / in standard,
-        // but - or _ in URL safe.
-        // Standard: 62 -> +, 63 -> /
-        // URL Safe: 62 -> -, 63 -> _
-        // We need input bytes that result in indices 62 or 63.
-        // 00111111 -> 63 -> / or _
-        // byte: 0xFB (11111011) ? No. Base64 group is 6 bits.
-        // Let's just use the encoder method to be sure.
-
-        String encodedPdf = Base64.getUrlEncoder().encodeToString(new byte[] { (byte) 0xFB, (byte) 0xF0 });
-        // standard decoder might fail on this if it generates - or _
-
-        value.put(ParameterProcessing.NATIVE_AS_PDF, encodedPdf);
+    public void testWriteWithPdf() throws IOException, InterruptedException {
+        DocumentMetadata metadata = new DocumentMetadata();
+        metadata.set(DocumentMetadataKeys.DOCUMENT_ORIGINAL_PATH, "/data/test.txt");
+        metadata.set(DocumentMetadataKeys.DOCUMENT_TEXT, "test text");
 
         File tempFile = File.createTempFile("test", ".txt");
         tempFile.deleteOnExit();
+        File imageFile = File.createTempFile("test", ".pdf");
+        imageFile.deleteOnExit();
+        Files.write(imageFile.toPath(), new byte[] { (byte) 0xFB, (byte) 0xF0 });
         ProcessingItem item = ProcessingItem.builder(1, tempFile, "test.txt").build();
 
-        metadataWriter.processMap(value, item);
+        metadataWriter.write(item, metadata, imageFile);
 
         // Verify PDF was added to zip
         assertTrue("PDF file should be added to images folder",
                 mockZipFileWriter.lastEntryName != null &&
                         mockZipFileWriter.lastEntryName.startsWith("images/") &&
                         mockZipFileWriter.lastEntryName.endsWith(".pdf"));
+        assertArrayEquals(new byte[] { (byte) 0xFB, (byte) 0xF0 }, mockZipFileWriter.lastContent);
     }
 
     @Test
-    public void testProcessMapWithoutPdf() throws IOException, InterruptedException {
-        Map<String, String> value = new HashMap<>();
-        value.put(DocumentMetadataKeys.DOCUMENT_ORIGINAL_PATH, "/data/test.txt");
-        value.put(DocumentMetadataKeys.DOCUMENT_TEXT, "test text");
-
-        // No PDF content
+    public void testWriteWithoutPdf() throws IOException, InterruptedException {
+        DocumentMetadata metadata = new DocumentMetadata();
+        metadata.set(DocumentMetadataKeys.DOCUMENT_ORIGINAL_PATH, "/data/test.txt");
+        metadata.set(DocumentMetadataKeys.DOCUMENT_TEXT, "test text");
 
         File tempFile = File.createTempFile("test", ".txt");
         tempFile.deleteOnExit();
         ProcessingItem item = ProcessingItem.builder(1, tempFile, "test.txt").build();
 
-        metadataWriter.processMap(value, item);
+        metadataWriter.write(item, metadata, null);
 
-        // Should not crash and should not add PDF
-        // (If it crashes, this test fails)
+        // Should not crash and should not add PDF: the last entry is the native file
+        assertTrue(mockZipFileWriter.lastEntryName.startsWith("native/"));
     }
 
     static class MockZipFileWriter extends ZipFileWriter {

@@ -112,7 +112,7 @@ public class FreeEedMapper
         if (PstProcessor.isPST(zipFile)) {
             try {
                 new PstProcessor(zipFile,
-                        new org.freeeed.engine.ProcessingRun(org.freeeed.engine.ProcessingOptions.ofCurrentProject(), metadataWriter)).process();
+                        org.freeeed.main.ProcessingRuns.startSerial(metadataWriter)).process();
             } catch (Exception e) {
                 LOGGER.severe("Problem with PST processing: " + e.getMessage());
             }
@@ -120,7 +120,7 @@ public class FreeEedMapper
             LOGGER.info("Will create Zip File processor for: " + zipFile);
             // process archive file
             ZipFileProcessor processor = new ZipFileProcessor(zipFile,
-                    new org.freeeed.engine.ProcessingRun(org.freeeed.engine.ProcessingOptions.ofCurrentProject(), metadataWriter));
+                    org.freeeed.main.ProcessingRuns.startSerial(metadataWriter));
             processor.process(false, null);
         }
     }

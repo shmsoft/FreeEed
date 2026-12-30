@@ -19,8 +19,10 @@ package org.freeeed.main;
 import com.google.common.io.Files;
 import org.freeeed.data.index.LuceneIndex;
 import org.freeeed.data.index.SolrIndex;
-import org.freeeed.engine.ProcessingOptions;
+import org.freeeed.engine.ItemExecutor;
+import org.freeeed.engine.ItemExecutors;
 import org.freeeed.engine.ProcessingRun;
+import org.freeeed.engine.SerialExecutor;
 import org.freeeed.mr.MetadataWriter;
 import org.freeeed.services.*;
 import org.freeeed.ui.ProcessProgressUI;
@@ -48,6 +50,7 @@ public class MainRunner {
         MetadataWriter metadataWriter = null;
         LuceneIndex luceneIndex = null;
         ExecutorService executorService = null;
+        ItemExecutor itemExecutor = null;
         try {
             UniqueIdGenerator.getInstance().reset();
             Project project = Project.getCurrentProject();
@@ -63,15 +66,22 @@ public class MainRunner {
             } catch (IOException e) {
                 LOGGER.severe("metadataWriter error");
             }
-            final ProcessingRun run = new ProcessingRun(ProcessingOptions.ofCurrentProject(), metadataWriter);
             boolean piranha = project.getProcessingEngine().equalsIgnoreCase("Piranha");
             boolean piranha1 = project.getProcessingEngine().equalsIgnoreCase("Piranha1");
-            boolean standard = project.getProcessingEngine().equalsIgnoreCase("Standard");
+            // The processing engine named in the project decides which executor runs the
+            // per-document step. "Standard" is the serial one.
+            if (piranha1) {
+                itemExecutor = new SerialExecutor();
+            } else if (!piranha) {
+                itemExecutor = ItemExecutors.forEngine(project.getProcessingEngine());
+            }
+            boolean standard = itemExecutor != null && !piranha1;
             if (piranha) {
                 // Start Piranha
                 PiranhaProcessor.startPiranha();
                 UtilUI.openBrowser(null, project.getSparkMonitoringURL());
             } else if (standard || (piranha1)) {
+                final ProcessingRun run = ProcessingRuns.start(itemExecutor, metadataWriter);
                 if(project.isStageInPlace())
                 {
                    String[] inputs =  project.getInputs();
@@ -119,6 +129,9 @@ public class MainRunner {
                         }
                     }
                 }
+                if (standard) {
+                    run.awaitIdle();
+                }
                 LOGGER.info("Processing finished");
             } else {
                 LOGGER.severe("Non-existent processing engine");
@@ -134,6 +147,9 @@ public class MainRunner {
 
             if (executorService != null) {
                 executorService.shutdown();
+            }
+            if (itemExecutor != null) {
+                itemExecutor.shutdown();
             }
 
             final MetadataWriter metadataWriterRef = metadataWriter;

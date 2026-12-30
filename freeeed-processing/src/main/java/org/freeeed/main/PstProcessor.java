@@ -76,6 +76,9 @@ public class PstProcessor {
     public void process() throws IOException, Exception {
         String outputDir = Settings.getSettings().getPSTDir();
         File pstDirFile = new File(outputDir);
+        // The directory still holds the messages of the mailbox unpacked before this one.
+        // Nothing may be reading them when it is emptied.
+        run.awaitIdle();
         if (pstDirFile.exists()) {
             Util.deleteDirectory(pstDirFile);
         }
