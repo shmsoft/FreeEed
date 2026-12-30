@@ -36,6 +36,55 @@ repository.
   a poison item can't stall a case.
 - Dedup + family-integrity hooks that a distributed executor can partition by hash / family-id.
 
+## As built (2026-12-30)
+The seam now exists in `freeeed-processing`, package `org.freeeed.engine`. Plain Java, no new
+dependency. What follows describes the code; where it differs from the sketch above, the code is
+what was built.
+
+- **`ProcessingItem`** — one document, self-describing: source file, original name, the paths
+  recorded for it, custodian, an item id given when its container is listed, and the item id of
+  its parent if it is an attachment. A family link is a value on the item, no longer "whichever
+  message was written last".
+- **`DocumentProcessor.process(item, workDir) -> ProcessingResult`** — the per-document step.
+  Extracts text and metadata, hashes, makes the PDF image and the HTML preview. It reads no
+  project and no settings, gives out no document id, and writes nothing to the output or the
+  index. Its options come in as an immutable `ProcessingOptions`.
+- **`ResultHandler`** — receives every result, one at a time, in the order the items were
+  submitted. The three order-dependent steps live behind it (`OutputCollector`): the document id,
+  the choice of duplicate master, and the output (zip, load file, index).
+- **`ItemExecutor`** — `start`, `submit(item)`, `awaitIdle()`, `shutdown()`. `submit` may block;
+  that is the backpressure. The contract every executor keeps is written on the interface: results
+  in submission order on one thread, a work directory per call, clean-up after the result is
+  handled.
+- **`SerialExecutor`** — the default and the only executor in this repo: one document at a time on
+  the submitting thread, which is what the engine did before. The pooled local executor described
+  above is **not built**.
+- **Selection** — `MainRunner` asks `ItemExecutors.forEngine(name)` with the processing engine
+  named in the project. `Standard` is the serial executor; any other name is looked up with
+  `java.util.ServiceLoader`, so an executor on the class path is found without a change here.
+
+Not in the interface yet: status reporting and a retry / max-attempts contract.
+
+**Regression gate.** `GoldenOutputTest` processes a fixed corpus end to end, in both staging
+modes, and compares the load file, the extracted text, the zip listing, the previews and the index
+requests with a recorded copy. The refactor above was made with that test passing, unchanged, after
+every step. Any executor must pass it.
+
+**Two things an executor cannot yet do freely.**
+- *Imaging is not confined to the work directory.* The PDF image is written next to the source
+  file, and whether imaging succeeds depends on that file's path. Moving it into the work
+  directory changes which documents get an image, so it was left where it is.
+- *Some recorded values are scratch paths.* A preview failure records the path it failed on, and
+  the full-path field of an unpacked document is its temporary path. The serial executor keeps
+  the directories the engine always used, so these are unchanged; an executor that uses other
+  directories will record other paths.
+
+**Still read from global configuration, below the per-document step.** `DocumentProcessor` itself
+reads none, but three helpers it calls do, each a read-only setting: the e-mail parser reads one
+project option (`EmlParser`), the command runner reads the process timeout (`OsUtil.runCommand`),
+and the e-mail hash reads `EmailProperties`. None is order-dependent. They matter only to an
+executor that runs the step in another process, which would have to carry them over.
+
 ## Boundary
 - The **distributed executor is maintained in a separate repository** and integrated as a plugin;
   it is **out of scope for this open-source repo**. This record fixes only the *seam* (the SPI and
