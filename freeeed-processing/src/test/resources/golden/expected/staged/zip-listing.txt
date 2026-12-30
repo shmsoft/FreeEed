@@ -376,6 +376,7 @@ native/UPI_00126_118	931
 images/UPI_00126_118.pdf	PDF
 text/UPI_00127_118-fldvol2001.xls.txt	7003
 native/UPI_00127_118-fldvol2001.xls	31744
+images/UPI_00127_118-fldvol2001.xls.pdf	PDF
 text/UPI_00128_119.txt	1444
 native/UPI_00128_119	2038
 images/UPI_00128_119.pdf	PDF
@@ -530,6 +531,7 @@ native/UPI_00179_44	2114
 images/UPI_00179_44.pdf	PDF
 text/UPI_00180_44-Exp. Notes-Canoe and Camp.doc.txt	2313
 native/UPI_00180_44-Exp. Notes-Canoe and Camp.doc	27648
+images/UPI_00180_44-Exp. Notes-Canoe and Camp.doc.pdf	PDF
 exception/UPI_00180_44-Exp. Notes-Canoe and Camp.doc	27648
 text/UPI_00181_45.txt	435
 native/UPI_00181_45	1468
@@ -539,6 +541,7 @@ native/UPI_00182_46	2114
 images/UPI_00182_46.pdf	PDF
 text/UPI_00183_46-Exp. Notes-Canoe and Camp.doc.txt	2313
 native/UPI_00183_46-Exp. Notes-Canoe and Camp.doc	27648
+images/UPI_00183_46-Exp. Notes-Canoe and Camp.doc.pdf	PDF
 exception/UPI_00183_46-Exp. Notes-Canoe and Camp.doc	27648
 text/UPI_00184_47.txt	633
 native/UPI_00184_47	4323
@@ -691,6 +694,7 @@ native/UPI_00232_92	1835
 images/UPI_00232_92.pdf	PDF
 text/UPI_00233_92-NE Notice 2001.doc.txt	1098
 native/UPI_00233_92-NE Notice 2001.doc	24576
+images/UPI_00233_92-NE Notice 2001.doc.pdf	PDF
 exception/UPI_00233_92-NE Notice 2001.doc	24576
 text/UPI_00234_93.txt	1653
 native/UPI_00234_93	4425
@@ -796,6 +800,7 @@ native/UPI_00267_126	2596
 images/UPI_00267_126.pdf	PDF
 text/UPI_00268_126-Enron in Action Submission Form.doc.txt	836
 native/UPI_00268_126-Enron in Action Submission Form.doc	30720
+images/UPI_00268_126-Enron in Action Submission Form.doc.pdf	PDF
 exception/UPI_00268_126-Enron in Action Submission Form.doc	30720
 text/UPI_00269_127.txt	1070
 native/UPI_00269_127	2804
@@ -1174,6 +1179,7 @@ native/UPI_00393_119	933
 images/UPI_00393_119.pdf	PDF
 text/UPI_00394_119-fldvol2001.xls.txt	7003
 native/UPI_00394_119-fldvol2001.xls	31744
+images/UPI_00394_119-fldvol2001.xls.pdf	PDF
 text/UPI_00395_120.txt	935
 native/UPI_00395_120	1547
 images/UPI_00395_120.pdf	PDF
@@ -1233,11 +1239,13 @@ native/UPI_00413_138	1001
 images/UPI_00413_138.pdf	PDF
 text/UPI_00414_138-TETCOIMB.xls.txt	12550
 native/UPI_00414_138-TETCOIMB.xls	74752
+images/UPI_00414_138-TETCOIMB.xls.pdf	PDF
 text/UPI_00415_139.txt	1419
 native/UPI_00415_139	2160
 images/UPI_00415_139.pdf	PDF
 text/UPI_00416_139-2848.xls.txt	1477
 native/UPI_00416_139-2848.xls	22016
+images/UPI_00416_139-2848.xls.pdf	PDF
 text/UPI_00417_140.txt	483
 native/UPI_00417_140	1034
 images/UPI_00417_140.pdf	PDF
@@ -1249,6 +1257,7 @@ native/UPI_00419_142	1044
 images/UPI_00419_142.pdf	PDF
 text/UPI_00420_142-TETCOIMB.xls.txt	12568
 native/UPI_00420_142-TETCOIMB.xls	75264
+images/UPI_00420_142-TETCOIMB.xls.pdf	PDF
 text/UPI_00421_143.txt	7144
 native/UPI_00421_143	7782
 images/UPI_00421_143.pdf	PDF
@@ -1296,12 +1305,14 @@ native/UPI_00436_12	2366
 images/UPI_00436_12.pdf	PDF
 text/UPI_00437_12-Enron in Action Submission Form.doc.txt	836
 native/UPI_00437_12-Enron in Action Submission Form.doc	30720
+images/UPI_00437_12-Enron in Action Submission Form.doc.pdf	PDF
 exception/UPI_00437_12-Enron in Action Submission Form.doc	30720
 text/UPI_00438_13.txt	910
 native/UPI_00438_13	13264
 images/UPI_00438_13.pdf	PDF
 text/UPI_00439_13-11-19-01.xls.txt	11281
 native/UPI_00439_13-11-19-01.xls	42496
+images/UPI_00439_13-11-19-01.xls.pdf	PDF
 text/UPI_00440_14.txt	455
 native/UPI_00440_14	3171
 images/UPI_00440_14.pdf	PDF
@@ -1352,6 +1363,7 @@ native/UPI_00455_29	1771
 images/UPI_00455_29.pdf	PDF
 text/UPI_00456_29-Mountain Bike Ramble.doc.txt	899
 native/UPI_00456_29-Mountain Bike Ramble.doc	33280
+images/UPI_00456_29-Mountain Bike Ramble.doc.pdf	PDF
 exception/UPI_00456_29-Mountain Bike Ramble.doc	33280
 text/UPI_00457_30.txt	633
 native/UPI_00457_30	4794
@@ -1364,6 +1376,7 @@ native/UPI_00459_32	1771
 images/UPI_00459_32.pdf	PDF
 text/UPI_00460_32-Mountain Bike Ramble.doc.txt	899
 native/UPI_00460_32-Mountain Bike Ramble.doc	33280
+images/UPI_00460_32-Mountain Bike Ramble.doc.pdf	PDF
 exception/UPI_00460_32-Mountain Bike Ramble.doc	33280
 text/UPI_00461_33.txt	2492
 native/UPI_00461_33	3756
@@ -1412,6 +1425,7 @@ native/UPI_00475_47	3011
 images/UPI_00475_47.pdf	PDF
 text/UPI_00476_47-Employeedata.xls.txt	2399
 native/UPI_00476_47-Employeedata.xls	20480
+images/UPI_00476_47-Employeedata.xls.pdf	PDF
 text/UPI_00477_48.txt	2534
 native/UPI_00477_48	3808
 images/UPI_00477_48.pdf	PDF
@@ -1552,6 +1566,7 @@ native/UPI_00523_37	939
 images/UPI_00523_37.pdf	PDF
 text/UPI_00524_37-fldvol2001.xls.txt	7003
 native/UPI_00524_37-fldvol2001.xls	31744
+images/UPI_00524_37-fldvol2001.xls.pdf	PDF
 text/UPI_00525_38.txt	890
 native/UPI_00525_38	1523
 images/UPI_00525_38.pdf	PDF
@@ -1593,6 +1608,7 @@ native/UPI_00537_50	1007
 images/UPI_00537_50.pdf	PDF
 text/UPI_00538_50-TETCOIMB.xls.txt	12550
 native/UPI_00538_50-TETCOIMB.xls	74752
+images/UPI_00538_50-TETCOIMB.xls.pdf	PDF
 text/UPI_00539_51.txt	1231
 native/UPI_00539_51	1847
 images/UPI_00539_51.pdf	PDF
@@ -1601,6 +1617,7 @@ native/UPI_00540_52	2166
 images/UPI_00540_52.pdf	PDF
 text/UPI_00541_52-2848.xls.txt	1477
 native/UPI_00541_52-2848.xls	22016
+images/UPI_00541_52-2848.xls.pdf	PDF
 text/UPI_00542_53.txt	483
 native/UPI_00542_53	1039
 images/UPI_00542_53.pdf	PDF
@@ -1612,6 +1629,7 @@ native/UPI_00544_55	1050
 images/UPI_00544_55.pdf	PDF
 text/UPI_00545_55-TETCOIMB.xls.txt	12568
 native/UPI_00545_55-TETCOIMB.xls	75264
+images/UPI_00545_55-TETCOIMB.xls.pdf	PDF
 text/UPI_00546_56.txt	7144
 native/UPI_00546_56	7788
 images/UPI_00546_56.pdf	PDF
@@ -1637,6 +1655,7 @@ native/UPI_00553_3	2192
 images/UPI_00553_3.pdf	PDF
 text/UPI_00554_3-Superior Supply Sonat 0801.xls.txt	4433
 native/UPI_00554_3-Superior Supply Sonat 0801.xls	31744
+images/UPI_00554_3-Superior Supply Sonat 0801.xls.pdf	PDF
 text/UPI_00555_4.txt	624
 native/UPI_00555_4	1590
 images/UPI_00555_4.pdf	PDF
@@ -1729,6 +1748,7 @@ native/UPI_00584_32	6914
 images/UPI_00584_32.pdf	PDF
 text/UPI_00585_32-EOL 112801 0930 Full.doc.txt	18877
 native/UPI_00585_32-EOL 112801 0930 Full.doc	398336
+images/UPI_00585_32-EOL 112801 0930 Full.doc.pdf	PDF
 exception/UPI_00585_32-EOL 112801 0930 Full.doc	398336
 text/UPI_00586_33.txt	2011
 native/UPI_00586_33	3328
@@ -1741,6 +1761,7 @@ native/UPI_00588_35	1570
 images/UPI_00588_35.pdf	PDF
 text/UPI_00589_35-LIVING FROM A BOX1.doc.txt	5245
 native/UPI_00589_35-LIVING FROM A BOX1.doc	25600
+images/UPI_00589_35-LIVING FROM A BOX1.doc.pdf	PDF
 exception/UPI_00589_35-LIVING FROM A BOX1.doc	25600
 text/UPI_00590_36.txt	420
 native/UPI_00590_36	2596
@@ -1862,11 +1883,13 @@ native/UPI_00637_7	1000
 images/UPI_00637_7.pdf	PDF
 text/UPI_00638_7-TETCOIMB.xls.txt	12550
 native/UPI_00638_7-TETCOIMB.xls	74752
+images/UPI_00638_7-TETCOIMB.xls.pdf	PDF
 text/UPI_00639_8.txt	1419
 native/UPI_00639_8	2159
 images/UPI_00639_8.pdf	PDF
 text/UPI_00640_8-2848.xls.txt	1477
 native/UPI_00640_8-2848.xls	22016
+images/UPI_00640_8-2848.xls.pdf	PDF
 text/UPI_00641_9.txt	7144
 native/UPI_00641_9	7781
 images/UPI_00641_9.pdf	PDF
@@ -1875,6 +1898,7 @@ native/UPI_00642_10	1043
 images/UPI_00642_10.pdf	PDF
 text/UPI_00643_10-TETCOIMB.xls.txt	12568
 native/UPI_00643_10-TETCOIMB.xls	75264
+images/UPI_00643_10-TETCOIMB.xls.pdf	PDF
 text/UPI_00644_1.txt	834
 native/UPI_00644_1	1445
 images/UPI_00644_1.pdf	PDF
@@ -2489,6 +2513,7 @@ native/UPI_00847_73	3264
 images/UPI_00847_73.pdf	PDF
 text/UPI_00848_73-ENRON.xls.txt	772
 native/UPI_00848_73-ENRON.xls	40960
+images/UPI_00848_73-ENRON.xls.pdf	PDF
 text/UPI_00849_73-ENRON.xls-1.txt	676
 native/UPI_00849_73-ENRON.xls-1	40448
 text/UPI_00850_73-ENRON.xls-10.txt	637
@@ -2521,6 +2546,7 @@ text/UPI_00863_73-ENRON.xls-9.txt	636
 native/UPI_00863_73-ENRON.xls-9	40448
 text/UPI_00864_73-LAGASMAR.xls.txt	631
 native/UPI_00864_73-LAGASMAR.xls	40448
+images/UPI_00864_73-LAGASMAR.xls.pdf	PDF
 text/UPI_00865_73-LAGASMAR.xls-1.txt	637
 native/UPI_00865_73-LAGASMAR.xls-1	40448
 text/UPI_00866_73-LAGASMAR.xls-10.txt	631
@@ -2547,6 +2573,7 @@ text/UPI_00876_73-LAGASMAR.xls-9.txt	629
 native/UPI_00876_73-LAGASMAR.xls-9	40448
 text/UPI_00877_73-Patten.xls.txt	615
 native/UPI_00877_73-Patten.xls	37376
+images/UPI_00877_73-Patten.xls.pdf	PDF
 text/UPI_00878_74.txt	1142
 native/UPI_00878_74	1847
 images/UPI_00878_74.pdf	PDF
