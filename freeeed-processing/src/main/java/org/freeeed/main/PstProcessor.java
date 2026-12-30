@@ -21,8 +21,8 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Comparator;
 
-import org.freeeed.data.index.LuceneIndex;
-import org.freeeed.mr.MetadataWriter;
+import org.freeeed.engine.ProcessingItem;
+import org.freeeed.engine.ProcessingRun;
 import org.freeeed.services.Settings;
 import org.freeeed.services.Util;
 import org.freeeed.util.LogFactory;
@@ -31,21 +31,17 @@ import org.freeeed.util.OsUtil;
 public class PstProcessor {
 
     private final String pstFilePath;
-    private final MetadataWriter metadataWriter;
+    private final ProcessingRun run;
     private static final int refreshInterval = 60000;
-    private final LuceneIndex luceneIndex;
     private final static java.util.logging.Logger LOGGER = LogFactory.getLogger(PstProcessor.class.getName());
 
     /**
-     * @param pstFilePath
-     * @param metadataWriter
-     * @param luceneIndex
+     * @param pstFilePath path to the mailbox file
+     * @param run the processing run this processor is part of
      */
-    public PstProcessor(String pstFilePath, MetadataWriter metadataWriter, LuceneIndex luceneIndex) {
-        // TODO - must we have such strange parameters? Is there a better structure?
+    public PstProcessor(String pstFilePath, ProcessingRun run) {
         this.pstFilePath = pstFilePath;
-        this.metadataWriter = metadataWriter;
-        this.luceneIndex = luceneIndex;
+        this.run = run;
         LOGGER.fine("PST extraction with pstFilePath " + pstFilePath);
     }
 
@@ -84,7 +80,7 @@ public class PstProcessor {
             Util.deleteDirectory(pstDirFile);
         }
         extractEmails(outputDir);
-        collectEmails(outputDir, false, null);
+        collectEmails(outputDir, false, ProcessingItem.NO_PARENT);
     }
 
     /**
@@ -93,18 +89,22 @@ public class PstProcessor {
      * can have is 10**7. If each file name is 100 bytes on the average, we will need 10^9 bytes to store this in a
      * sorted array. That is 1 GB, in the worst possible case. Therefore, it is safe to sort all files in one directory.
      *
-     * @param emailDir - directory to collect emails from
+     * @param emailDir - directory to collect emails from, or one extracted file
+     * @param hasAttachments whether attachments of this file follow it
+     * @param parentItemId the item this file is attached to, or {@link ProcessingItem#NO_PARENT}
+     * @return for one extracted message or attachment, the id of the item made for it;
+     * otherwise {@link ProcessingItem#NO_PARENT}
      * @throws IOException          on any problem reading those emails from the directory
      * @throws InterruptedException on any MR problem (throws by Context)
      */
-    private void collectEmails(String emailDir, boolean hasAttachments, String hash) throws IOException, InterruptedException {
+    private long collectEmails(String emailDir, boolean hasAttachments, long parentItemId) throws IOException, InterruptedException {
         if (new File(emailDir).isFile()) {
             if (ZipFileProcessor.isZip(emailDir)) {
-                ZipFileProcessor processor = new ZipFileProcessor(emailDir, metadataWriter, luceneIndex);
-                processor.process(hasAttachments, hash);
+                ZipFileProcessor processor = new ZipFileProcessor(emailDir, run);
+                processor.process(hasAttachments, null);
             } else {
-                EmlFileProcessor fileProcessor = new EmlFileProcessor(emailDir, metadataWriter, luceneIndex);
-                fileProcessor.process(hasAttachments, hash);
+                EmlFileProcessor fileProcessor = new EmlFileProcessor(emailDir, run);
+                return fileProcessor.process(hasAttachments, parentItemId);
             }
         } else {
             File files[] = new File(emailDir).listFiles();
@@ -117,13 +117,15 @@ public class PstProcessor {
                     try {
                         int attachmentCount = getAttachmentCount(f, files);
                         if (attachmentCount == 0) {
-                            collectEmails(files[f].getPath(), false, null);
+                            collectEmails(files[f].getPath(), false, ProcessingItem.NO_PARENT);
                         } else {
                             LOGGER.fine("File with attachments " + files[f].getName() + " " + attachmentCount);
-                            String parentHash = Util.createKeyHash(files[f], null);
-                            collectEmails(files[f].getPath(), true, null);
+                            // The hash is not used. Reading the parent here means a parent that
+                            // cannot be read is skipped together with its attachments, as before.
+                            Util.createKeyHash(files[f], null);
+                            long parentId = collectEmails(files[f].getPath(), true, ProcessingItem.NO_PARENT);
                             for (int a = 1; a <= attachmentCount; ++a) {
-                                collectEmails(files[f + a].getPath(), false, parentHash);
+                                collectEmails(files[f + a].getPath(), false, parentId);
                             }
                             f += attachmentCount;
                         }
@@ -138,6 +140,7 @@ public class PstProcessor {
                 }
             }
         }
+        return ProcessingItem.NO_PARENT;
     }
 
     /**

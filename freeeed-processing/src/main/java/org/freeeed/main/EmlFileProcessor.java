@@ -20,8 +20,9 @@ import java.io.File;
 import java.io.IOException;
 import java.util.logging.Logger;
 
-import org.freeeed.data.index.LuceneIndex;
-import org.freeeed.mr.MetadataWriter;
+import org.freeeed.engine.ProcessingItem;
+import org.freeeed.engine.ProcessingRun;
+import org.freeeed.services.Project;
 import org.freeeed.services.Settings;
 import org.freeeed.services.Util;
 import org.freeeed.util.LogFactory;
@@ -34,25 +35,33 @@ public class EmlFileProcessor extends FileProcessor {
     private final static Logger LOGGER = LogFactory.getLogger(EmlFileProcessor.class.getName());
     
     /**
-     * Constructor
-     * 
-     * @param singleFileName
-     * @param metadataWriter
-     * @param luceneIndex
+     * @param singleFileName path to the e-mail file
+     * @param run the processing run this processor is part of
      */
-    public EmlFileProcessor(String singleFileName, MetadataWriter metadataWriter, LuceneIndex luceneIndex) {
-        super(metadataWriter, luceneIndex);        
+    public EmlFileProcessor(String singleFileName, ProcessingRun run) {
+        super(run);
         this.singleFileName = singleFileName;
     }
 
     /**
-     * Process file
+     * Process the file as a document with no parent.
      *
      * @throws IOException
      * @throws InterruptedException
      */
     @Override
     public void process(boolean hasAttachments, String hash) throws IOException, InterruptedException {
+        process(hasAttachments, ProcessingItem.NO_PARENT);
+    }
+
+    /**
+     * Process the file.
+     *
+     * @param hasAttachments whether attachments of this file follow it
+     * @param parentItemId the item this file is attached to, or {@link ProcessingItem#NO_PARENT}
+     * @return the id of the item made for this file, for its attachments to refer to
+     */
+    public long process(boolean hasAttachments, long parentItemId) throws IOException, InterruptedException {
         String emailPath = getSingleFileName();
         String emailName = new File(emailPath).getName();
         // TODO this is a little more complex, there are attachments without extensions
@@ -61,26 +70,26 @@ public class EmlFileProcessor extends FileProcessor {
         if (ext.isEmpty()) {
             emailName += ".eml";
         }
-        
+
         LOGGER.fine("Processing eml file with path: " + emailPath + ", name: " + emailName);
-        processFileEntry(new DiscoveryFile(emailPath, emailName, hasAttachments, hash));
+        File emailFile = new File(emailPath);
+        long itemId = run.nextItemId();
+        processFileEntry(ProcessingItem.builder(itemId, emailFile, emailName)
+                .originalPath(originalPath(emailFile))
+                .custodian(Project.getCurrentProject().getCurrentCustodian())
+                .hasAttachments(hasAttachments)
+                .parentItemId(parentItemId)
+                .build());
+        return itemId;
     }
 
-    @Override
-    String getOriginalDocumentPath(DiscoveryFile discoveryFile) {
-        // Point at the ACTUAL on-disk file, not a name rebuilt from getRealFileName().
+    private static String originalPath(File emailFile) {
+        // Point at the ACTUAL on-disk file, not a name rebuilt from the original name.
         // On Windows the JPST extractor (PstProcessor.extractEmails) writes messages with no
-        // extension (e.g. "1"), while EmlFileProcessor.process appends ".eml" to realFileName --
-        // so rebuilding from realFileName ("1.eml") points at a file that does not exist and
+        // extension (e.g. "1"), while process() appends ".eml" to the original name --
+        // so rebuilding from the original name ("1.eml") points at a file that does not exist and
         // Review reports "native file not found" (issue #580). The physical path is correct on
         // both platforms (on *nix, readpst -e already writes "1.eml", so this is unchanged there).
-        return discoveryFile.getPath().getPath().substring(Settings.getSettings().getPSTDir().length() + 1);
+        return emailFile.getPath().substring(Settings.getSettings().getPSTDir().length() + 1);
     }
-
-    @Override
-    String getDocumentFullPath(DiscoveryFile discoveryFile) {
-        return discoveryFile.getPath().getAbsolutePath();
-    }
-
-
 }

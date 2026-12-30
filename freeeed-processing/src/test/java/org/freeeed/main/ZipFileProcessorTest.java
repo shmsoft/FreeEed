@@ -44,7 +44,8 @@ public class ZipFileProcessorTest {
         Project.getCurrentProject().setTextInMetadata(true);
         System.setProperty("os.name", "windows");
         
-        ZipFileProcessor zipProcessor = new ZipFileProcessor("test-data/zip/data.zip", null, null);
+        ZipFileProcessor zipProcessor = new ZipFileProcessor("test-data/zip/data.zip",
+                new org.freeeed.engine.ProcessingRun(org.freeeed.engine.ProcessingOptions.ofCurrentProject(), null));
         try {
             FileUtils.deleteDirectory(new File("freeeed-output/test/output/123"));
             

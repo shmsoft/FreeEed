@@ -1,5 +1,6 @@
 package org.freeeed.mr;
 
+import org.freeeed.engine.ProcessingItem;
 import org.freeeed.main.DocumentMetadataKeys;
 import org.freeeed.main.ParameterProcessing;
 import org.freeeed.main.ZipFileWriter;
@@ -62,10 +63,9 @@ public class MetadataWriterTest {
 
         File tempFile = File.createTempFile("test", ".txt");
         tempFile.deleteOnExit();
-        org.freeeed.main.DiscoveryFile discoveryFile = new org.freeeed.main.DiscoveryFile(tempFile.getAbsolutePath(),
-                "test.txt");
+        ProcessingItem item = ProcessingItem.builder(1, tempFile, "test.txt").build();
 
-        metadataWriter.processMap(value, discoveryFile);
+        metadataWriter.processMap(value, item);
 
         // Verify PDF was added to zip
         assertTrue("PDF file should be added to images folder",
@@ -84,10 +84,9 @@ public class MetadataWriterTest {
 
         File tempFile = File.createTempFile("test", ".txt");
         tempFile.deleteOnExit();
-        org.freeeed.main.DiscoveryFile discoveryFile = new org.freeeed.main.DiscoveryFile(tempFile.getAbsolutePath(),
-                "test.txt");
+        ProcessingItem item = ProcessingItem.builder(1, tempFile, "test.txt").build();
 
-        metadataWriter.processMap(value, discoveryFile);
+        metadataWriter.processMap(value, item);
 
         // Should not crash and should not add PDF
         // (If it crashes, this test fails)

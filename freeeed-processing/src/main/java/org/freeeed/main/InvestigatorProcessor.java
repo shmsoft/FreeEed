@@ -16,7 +16,9 @@
 */
 package org.freeeed.main;
 
-import org.freeeed.data.index.LuceneIndex;
+import org.freeeed.engine.ProcessingItem;
+import org.freeeed.engine.ProcessingRun;
+import org.freeeed.services.Project;
 import org.freeeed.mr.MetadataWriter;
 import org.freeeed.services.Settings;
 import org.freeeed.services.Util;
@@ -33,15 +35,8 @@ import java.util.logging.Logger;
 public class InvestigatorProcessor extends FileProcessor {
     private final static Logger LOGGER = LogFactory.getLogger(InvestigatorProcessor.class.getName());
 
-    /**
-     * Constructor
-     *
-     * @param singleFileName
-     * @param metadataWriter
-     * @param luceneIndex
-     */
-    public InvestigatorProcessor(String singleFileName, MetadataWriter metadataWriter, LuceneIndex luceneIndex) {
-        super(metadataWriter, luceneIndex);        
+    public InvestigatorProcessor(String singleFileName, ProcessingRun run) {
+        super(run);
         this.singleFileName = singleFileName;
     }
 
@@ -63,17 +58,11 @@ public class InvestigatorProcessor extends FileProcessor {
         }
         
         LOGGER.fine("Processing eml file with path: " + emailPath + ", name: " + emailName);
-        processFileEntry(new DiscoveryFile(emailPath, emailName, hasAttachments, hash));
-    }
-
-    @Override
-    String getOriginalDocumentPath(DiscoveryFile discoveryFile) {
-        String pathToEmail = discoveryFile.getPath().getPath().substring(Settings.getSettings().getPSTDir().length() + 1);
-        return new File(pathToEmail).getParent() + File.separator + discoveryFile.getRealFileName();
-    }
-
-    @Override
-    String getDocumentFullPath(DiscoveryFile discoveryFile) {
-        return discoveryFile.getPath().getAbsolutePath();
+        String pathToEmail = emailPath.substring(Settings.getSettings().getPSTDir().length() + 1);
+        processFileEntry(ProcessingItem.builder(run.nextItemId(), new File(emailPath), emailName)
+                .originalPath(new File(pathToEmail).getParent() + File.separator + emailName)
+                .custodian(Project.getCurrentProject().getCurrentCustodian())
+                .hasAttachments(hasAttachments)
+                .build());
     }
 }

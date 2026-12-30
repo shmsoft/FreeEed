@@ -19,6 +19,8 @@ package org.freeeed.main;
 import com.google.common.io.Files;
 import org.freeeed.data.index.LuceneIndex;
 import org.freeeed.data.index.SolrIndex;
+import org.freeeed.engine.ProcessingOptions;
+import org.freeeed.engine.ProcessingRun;
 import org.freeeed.mr.MetadataWriter;
 import org.freeeed.services.*;
 import org.freeeed.ui.ProcessProgressUI;
@@ -61,6 +63,7 @@ public class MainRunner {
             } catch (IOException e) {
                 LOGGER.severe("metadataWriter error");
             }
+            final ProcessingRun run = new ProcessingRun(ProcessingOptions.ofCurrentProject(), metadataWriter);
             boolean piranha = project.getProcessingEngine().equalsIgnoreCase("Piranha");
             boolean piranha1 = project.getProcessingEngine().equalsIgnoreCase("Piranha1");
             boolean standard = project.getProcessingEngine().equalsIgnoreCase("Standard");
@@ -73,7 +76,7 @@ public class MainRunner {
                 {
                    String[] inputs =  project.getInputs();
                     for (String input : inputs) {
-                        FolderProcessor processor = new FolderProcessor(input, metadataWriter, luceneIndex);
+                        FolderProcessor processor = new FolderProcessor(input, run);
                         processor.process(false, null);
                     }
                 }
@@ -89,13 +92,11 @@ public class MainRunner {
                             LOGGER.fine("Processing: " + zipFile);
                             project.setCurrentCustodian(custodian);
                             // process archive file
-                            ZipFileProcessor processor = new ZipFileProcessor(zipFile, metadataWriter, luceneIndex);
+                            ZipFileProcessor processor = new ZipFileProcessor(zipFile, run);
                             processor.process(false, null);
                         }
                     } else if (piranha1) {
                         executorService = Executors.newFixedThreadPool(4); // Adjust thread pool size as needed
-                        final MetadataWriter metadataWriterRef = metadataWriter;
-                        final LuceneIndex luceneIndexRef = luceneIndex;
                         for (String zipFileInput : zipFiles) {
                             executorService.submit(() -> {
                                 try {
@@ -108,7 +109,7 @@ public class MainRunner {
                                     // new ZipServices().addToJobSize(zipFile);
 
                                     // Process archive file 
-                                    ZipFileProcessor processor = new ZipFileProcessor(zipFile, metadataWriterRef, luceneIndexRef);
+                                    ZipFileProcessor processor = new ZipFileProcessor(zipFile, run);
                                     processor.process(false, null);
 
                                 } catch (Exception e) {

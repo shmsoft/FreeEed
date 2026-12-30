@@ -61,7 +61,7 @@ public class PstProcessorTest {
     public void testExtractEmails() throws Exception {
         String outputDir = "tmp/pst-output";
         FileUtils.deleteDirectory(new File(outputDir));
-        PstProcessor instance = new PstProcessor(pstFileName, null, null);
+        PstProcessor instance = new PstProcessor(pstFileName, null);
         instance.extractEmails(outputDir);
         int results = FileUtils.listFiles(new File(outputDir), null, true).size();
         if (OsUtil.isWindows()) {

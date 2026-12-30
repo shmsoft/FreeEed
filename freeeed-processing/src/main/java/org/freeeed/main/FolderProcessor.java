@@ -17,7 +17,8 @@
 package org.freeeed.main;
 
 import org.apache.tika.metadata.Metadata;
-import org.freeeed.data.index.LuceneIndex;
+import org.freeeed.engine.ProcessingItem;
+import org.freeeed.engine.ProcessingRun;
 import org.freeeed.mr.MetadataWriter;
 import org.freeeed.services.Project;
 import org.freeeed.services.Stats;
@@ -52,15 +53,11 @@ public class FolderProcessor extends FileProcessor {
     private final byte data[] = new byte[BUFFER];
 
     /**
-     * Constructor
-     *
-     * @param folderPath Path to the file
-     * @param metadataWriter
-     * @param luceneIndex
+     * @param folderPath path to the folder
+     * @param run the processing run this processor is part of
      */
-    public FolderProcessor(String folderPath, MetadataWriter metadataWriter,
-                           LuceneIndex luceneIndex) {
-        super(metadataWriter, luceneIndex);
+    public FolderProcessor(String folderPath, ProcessingRun run) {
+        super(run);
         this.zipFileName = folderPath;
     }
 
@@ -132,9 +129,11 @@ public class FolderProcessor extends FileProcessor {
 
     private void processSingleFile(String tempFile, String fileName) throws Exception {
         if (PstProcessor.isPST(tempFile)) {
-            new PstProcessor(tempFile, metadataWriter, getLuceneIndex()).process();
+            new PstProcessor(tempFile, run).process();
         } else {
-            processFileEntry(new DiscoveryFile(tempFile, fileName));
+            processFileEntry(ProcessingItem.builder(run.nextItemId(), new File(tempFile), fileName)
+                    .custodian(Project.getCurrentProject().getCurrentCustodian())
+                    .build());
         }
     }
 
@@ -173,16 +172,5 @@ public class FolderProcessor extends FileProcessor {
         //metadataWriter.processMap(mapWritable);
         // update stats
         Stats.getInstance().increaseItemCount();
-    }
-
-    @Override
-    String getOriginalDocumentPath(DiscoveryFile discoveryFile) {
-        //return discoveryFile.getPath().getAbsolutePath();
-        return discoveryFile.getRealFileName();
-    }
-
-    @Override
-    String getDocumentFullPath(DiscoveryFile discoveryFile) {
-        return discoveryFile.getPath().getAbsolutePath();
     }
 }

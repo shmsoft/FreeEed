@@ -27,6 +27,7 @@ import java.util.*;
 
 import org.apache.tika.metadata.Metadata;
 import org.freeeed.data.index.LuceneIndex;
+import org.freeeed.engine.ProcessingItem;
 import org.freeeed.main.*;
 import org.freeeed.metadata.ColumnMetadata;
 import org.freeeed.services.Project;
@@ -45,10 +46,15 @@ public class MetadataWriter {
     protected boolean first = true;
     private LuceneIndex luceneIndex;
 
-    private static String lastParentUPI = null;
-    // private boolean firstWriter = true;
+    /** The document id given to each item that has attachments, for the attachments to refer to. */
+    private final Map<Long, String> uniqueIdOfParentItem = new HashMap<>();
+    /**
+     * The id of the latest document written that is not an attachment. Used only for an
+     * attachment whose parent got no document id (see {@link #parentUniqueId}).
+     */
+    private String lastUniqueIdWithoutParent = null;
 
-    public void processMap(Map<String, String> value, DiscoveryFile discoveryFile)
+    public void processMap(Map<String, String> value, ProcessingItem item)
             throws IOException, InterruptedException {
         columnMetadata.reinit();
 
@@ -58,16 +64,8 @@ public class MetadataWriter {
         columnMetadata.addMetadata(standardMetadata);
         columnMetadata.addMetadata(allMetadata);
 
-        if (lastParentUPI == null)
-            lastParentUPI = allMetadata.getUniqueId();
-        // Parents and attachments. This solutions assumes all documents are sorted and
-        // attachments follow the parent
-        if (allMetadata.hasParent()) {
-            columnMetadata.addMetadataValue(DocumentMetadataKeys.ATTACHMENT_PARENT, lastParentUPI);
-        } else {
-            lastParentUPI = allMetadata.getUniqueId();
-            columnMetadata.addMetadataValue(DocumentMetadataKeys.ATTACHMENT_PARENT, lastParentUPI);
-        }
+        columnMetadata.addMetadataValue(DocumentMetadataKeys.ATTACHMENT_PARENT,
+                parentUniqueId(item, allMetadata.getUniqueId()));
 
         String originalFileName = new File(allMetadata.get(DocumentMetadataKeys.DOCUMENT_ORIGINAL_PATH)).getName();
         String documentText = allMetadata.get(DocumentMetadataKeys.DOCUMENT_TEXT);
@@ -85,7 +83,7 @@ public class MetadataWriter {
 
         // byte[] bytesWritable =
         // Base64.getDecoder().decode(value.get((ParameterProcessing.NATIVE)));
-        byte[] bytesWritable = Files.toByteArray(discoveryFile.getPath());
+        byte[] bytesWritable = Files.toByteArray(item.getFile());
         if (true) { // some large exception files are not passed
             // .
             zipFileWriter.addBinaryFile(nativeEntryName, bytesWritable, bytesWritable.length);
@@ -122,6 +120,29 @@ public class MetadataWriter {
         appendMetadata(columnMetadata.delimiterSeparatedValues());
         // prepare for the next file with the same key, if there is any
         first = false;
+    }
+
+    /**
+     * The value of the parent column: for an attachment the document id of its parent, for any
+     * other document its own id.
+     *
+     * The parent is the one the item names. A parent has no document id when it was left out
+     * of the output, or failed before ids are given. Its attachments then get what they always
+     * got in that case: the id of the latest document written that is not an attachment.
+     */
+    private String parentUniqueId(ProcessingItem item, String uniqueId) {
+        if (lastUniqueIdWithoutParent == null) {
+            lastUniqueIdWithoutParent = uniqueId;
+        }
+        if (!item.hasParent()) {
+            lastUniqueIdWithoutParent = uniqueId;
+            if (item.hasAttachments()) {
+                uniqueIdOfParentItem.put(item.getItemId(), uniqueId);
+            }
+            return uniqueId;
+        }
+        String parent = uniqueIdOfParentItem.get(item.getParentItemId());
+        return parent != null ? parent : lastUniqueIdWithoutParent;
     }
 
     protected void appendMetadata(String string) throws IOException {

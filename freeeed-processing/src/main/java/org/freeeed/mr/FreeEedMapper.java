@@ -111,14 +111,16 @@ public class FreeEedMapper
         }
         if (PstProcessor.isPST(zipFile)) {
             try {
-                new PstProcessor(zipFile, metadataWriter, luceneIndex).process();
+                new PstProcessor(zipFile,
+                        new org.freeeed.engine.ProcessingRun(org.freeeed.engine.ProcessingOptions.ofCurrentProject(), metadataWriter)).process();
             } catch (Exception e) {
                 LOGGER.severe("Problem with PST processing: " + e.getMessage());
             }
         } else {
             LOGGER.info("Will create Zip File processor for: " + zipFile);
             // process archive file
-            ZipFileProcessor processor = new ZipFileProcessor(zipFile, metadataWriter, luceneIndex);
+            ZipFileProcessor processor = new ZipFileProcessor(zipFile,
+                    new org.freeeed.engine.ProcessingRun(org.freeeed.engine.ProcessingOptions.ofCurrentProject(), metadataWriter));
             processor.process(false, null);
         }
     }

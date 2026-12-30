@@ -26,6 +26,9 @@ import org.freeeed.ai.ExtractPiiInabia;
 import org.freeeed.ai.SummarizeText;
 import org.freeeed.api.tika.TikaRestApi;
 import org.freeeed.data.index.LuceneIndex;
+import org.freeeed.engine.ProcessingItem;
+import org.freeeed.engine.ProcessingOptions;
+import org.freeeed.engine.ProcessingRun;
 import org.freeeed.data.index.SolrIndex;
 import org.freeeed.html.DocumentToHtml;
 import org.freeeed.mr.MetadataWriter;
@@ -50,7 +53,8 @@ import java.util.regex.Pattern;
 public abstract class FileProcessor {
 
     private final static Logger LOGGER = LogFactory.getLogger(FileProcessor.class.getName());
-    private final LuceneIndex luceneIndex;
+    protected final ProcessingRun run;
+    private final ProcessingOptions options;
     protected String zipFileName;
     protected String singleFileName;
     protected MetadataWriter metadataWriter;
@@ -58,14 +62,39 @@ public abstract class FileProcessor {
     private String hash;
 
     /**
-     * Constructor
-     *
-     * @param metadataWriter
-     * @param luceneIndex
+     * @param run the processing run this processor is part of
+     */
+    public FileProcessor(ProcessingRun run) {
+        this.run = run;
+        this.options = run.getOptions();
+        this.metadataWriter = run.getMetadataWriter();
+    }
+
+    /**
+     * The constructor as it was before a run was passed in. Kept, with
+     * {@link #processFileEntry(DiscoveryFile)} and the two path methods below it, only so that
+     * an older subclass, which this change leaves as it is, still compiles. Nothing else uses
+     * them.
      */
     public FileProcessor(MetadataWriter metadataWriter, LuceneIndex luceneIndex) {
-        this.metadataWriter = metadataWriter;
-        this.luceneIndex = luceneIndex;
+        this(new ProcessingRun(ProcessingOptions.ofCurrentProject(), metadataWriter));
+    }
+
+    protected void processFileEntry(DiscoveryFile discoveryFile) throws IOException, InterruptedException {
+        processFileEntry(ProcessingItem.builder(run.nextItemId(), discoveryFile.getPath(), discoveryFile.getRealFileName())
+                .originalPath(getOriginalDocumentPath(discoveryFile))
+                .fullPath(getDocumentFullPath(discoveryFile))
+                .custodian(Project.getCurrentProject().getCurrentCustodian())
+                .hasAttachments(discoveryFile.isHasAttachments())
+                .build());
+    }
+
+    String getOriginalDocumentPath(DiscoveryFile discoveryFile) {
+        return discoveryFile.getRealFileName();
+    }
+
+    String getDocumentFullPath(DiscoveryFile discoveryFile) {
+        return discoveryFile.getPath().getAbsolutePath();
     }
 
     /**
@@ -140,10 +169,6 @@ public abstract class FileProcessor {
         this.singleFileName = singleFileName;
     }
 
-    public LuceneIndex getLuceneIndex() {
-        return luceneIndex;
-    }
-
     /**
      * @param hasAttachments
      * @param hash
@@ -155,39 +180,36 @@ public abstract class FileProcessor {
     /**
      * Add file to output
      *
-     * @param discoveryFile object with info for processing discovery.
+     * @param item the document to process.
      * @throws IOException          on any IO problem.
      * @throws InterruptedException throws by Hadoop.
      */
-    protected void processFileEntry(DiscoveryFile discoveryFile)
+    protected void processFileEntry(ProcessingItem item)
             throws IOException, InterruptedException {
-        Project project = Project.getCurrentProject();
-
-        if (project.isStopThePresses()) {
+        if (Project.getCurrentProject().isStopThePresses()) {
             return;
         }
         // update application log
-        LOGGER.finer("Processing file: " + discoveryFile.getRealFileName());
+        LOGGER.finer("Processing file: " + item.getOriginalName());
         String exceptionMessage = null;
         // Document metadata, derived from Tika metadata class
         DocumentMetadata metadata = new DocumentMetadata();
-        String extension = Util.getExtension(discoveryFile.getRealFileName());
         try {
-            metadata.setOriginalPath(getOriginalDocumentPath(discoveryFile));
-            metadata.setFullPath(getDocumentFullPath(discoveryFile));
-            metadata.setHasAttachments(discoveryFile.isHasAttachments());
-            metadata.setHasParent(discoveryFile.isHasParent());
+            metadata.setOriginalPath(item.getOriginalPath());
+            metadata.setFullPath(item.getFullPath());
+            metadata.setHasAttachments(item.hasAttachments());
+            metadata.setHasParent(item.hasParent());
             // extract file contents with Tika
             // Tika metadata class contains references to metadata and file text
-            extractMetadata(discoveryFile, metadata);
-            if (project.isRemoveSystemFiles() && Util.isSystemFile(metadata)) {
+            extractMetadata(item, metadata);
+            if (options.isRemoveSystemFiles() && Util.isSystemFile(metadata)) {
                 LOGGER.finer("File is recognized as system file and is not processed further: " +
-                        discoveryFile.getPath().getPath());
+                        item.getFile().getPath());
                 return;
             }
-            metadata.setCustodian(project.getCurrentCustodian());
+            metadata.setCustodian(item.getCustodian());
             // add Hash to metadata
-            hash = Util.createKeyHash(discoveryFile.getPath(), metadata);
+            hash = Util.createKeyHash(item.getFile(), metadata);
             metadata.setHash(hash.toString());
             metadata.acquireUniqueId();
             enrichMetadata(metadata);
@@ -206,33 +228,33 @@ public abstract class FileProcessor {
             metadata.set(DocumentMetadataKeys.PROCESSING_EXCEPTION, exceptionMessage);
         }
         if (exceptionMessage == null) {
-            createImage(discoveryFile);
+            createImage(item);
             if (isPreview()) {
                 try {
-                    createHtmlForDocument(discoveryFile);
+                    createHtmlForDocument(item);
                 } catch (Exception e) {
                     metadata.set(DocumentMetadataKeys.PROCESSING_EXCEPTION, e.getMessage());
                 }
             }
         }
-        writeMetadata(discoveryFile, metadata);
+        writeMetadata(item, metadata);
     }
 
     private boolean isPreview() {
-        return Project.getCurrentProject().isPreview();
+        return options.isPreview();
     }
 
     private boolean isPdf() {
-        return Project.getCurrentProject().isCreatePDF();
+        return options.isCreatePdf();
     }
 
-    private void createImage(DiscoveryFile discoveryFile) {
+    private void createImage(ProcessingItem item) {
         if (isPdf()) {
-            OfficePrint.getInstance().createPdf(discoveryFile.getPath(), discoveryFile.getRealFileName());
+            OfficePrint.getInstance().createPdf(item.getFile(), item.getOriginalName());
         }
     }
 
-    private void createHtmlForDocument(DiscoveryFile discoveryFile) throws Exception {
+    private void createHtmlForDocument(ProcessingItem item) throws Exception {
         //first make sure the output directory is empty
         File outputDir = new File(getHtmlOutputDir());
         if (outputDir.exists()) {
@@ -242,12 +264,12 @@ public abstract class FileProcessor {
         outputDir.mkdirs();
 
         //convert using open office (special processing for eml files)
-        String outputHtmlFileName = outputDir.getPath() + File.separator + discoveryFile.getPath().getName() + ".html";
-        DocumentToHtml.getInstance().createHtml(discoveryFile.getPath(), new File(outputHtmlFileName), discoveryFile.getRealFileName());
+        String outputHtmlFileName = outputDir.getPath() + File.separator + item.getFile().getName() + ".html";
+        DocumentToHtml.getInstance().createHtml(item.getFile(), new File(outputHtmlFileName), item.getOriginalName());
         //link the image files to be downloaded by the UI file download controller
-        prepareImageSrcForUI(outputHtmlFileName, discoveryFile.getPath().getName());
+        prepareImageSrcForUI(outputHtmlFileName, item.getFile().getName());
         File outputHtmlFile = new File(outputHtmlFileName);
-        File htmlFile = new File(Project.getCurrentProject().getHTMLOutputDir() + File.separator + discoveryFile.getRealFileName() + ".html");
+        File htmlFile = new File(Project.getCurrentProject().getHTMLOutputDir() + File.separator + item.getOriginalName() + ".html");
         Files.createParentDirs(htmlFile);
         Files.copy(outputHtmlFile, htmlFile);
     }
@@ -279,22 +301,22 @@ public abstract class FileProcessor {
      * @throws InterruptedException thrown by Hadoop processing.
      */
     @SuppressWarnings("all")
-    private void writeMetadata(DiscoveryFile discoveryFile, DocumentMetadata metadata)
+    private void writeMetadata(ProcessingItem item, DocumentMetadata metadata)
             throws IOException, InterruptedException {
-        Map<String, String> mapWritable = createMapWritable(metadata, discoveryFile);
-        metadataWriter.processMap(mapWritable,discoveryFile);
+        Map<String, String> mapWritable = createMapWritable(metadata, item);
+        metadataWriter.processMap(mapWritable, item);
     }
 
     /**
      * Create a map
      *
      * @param metadata Hadoop metadata to insert into map
-     * @param discoveryFile File currently in process
+     * @param item the document currently in process
      * @return Created map
      * @throws IOException
      */
-    private Map<String, String> createMapWritable(Metadata metadata, DiscoveryFile discoveryFile) throws IOException {
-        String fileName = discoveryFile.getPath().getPath();
+    private Map<String, String> createMapWritable(Metadata metadata, ProcessingItem item) throws IOException {
+        String fileName = item.getFile().getPath();
         Map<String, String> mapWritable = new HashMap<>();
         String[] names = metadata.names();
         for (String name : names) {
@@ -311,7 +333,7 @@ public abstract class FileProcessor {
             }
         }
 
-        createMapWritableForHtml(mapWritable, discoveryFile);
+        createMapWritableForHtml(mapWritable);
 
         return mapWritable;
     }
@@ -323,7 +345,7 @@ public abstract class FileProcessor {
      * @throws IOException
      */
     // TODO lots of room to improve html generation
-    private void createMapWritableForHtml(Map<String, String> mapWritable, DiscoveryFile discoveryFile) throws IOException {
+    private void createMapWritableForHtml(Map<String, String> mapWritable) throws IOException {
         File htmlOutputDir = new File(getHtmlOutputDir());
         List<String> htmlFiles = new ArrayList<>();
         //get all generated files
@@ -412,24 +434,20 @@ public abstract class FileProcessor {
      *
      * @return DocumentMetadata container receiving metadata.
      */
-    private void extractMetadata(DiscoveryFile discoveryFile, DocumentMetadata metadata) {
+    private void extractMetadata(ProcessingItem item, DocumentMetadata metadata) {
         TikaRestApi tikaRestApi = new TikaRestApi();
         try {
-            String fileContent = tikaRestApi.getText(discoveryFile.getPath(), Project.getCurrentProject().isOcrEnabled());
+            String fileContent = tikaRestApi.getText(item.getFile(), options.isOcrEnabled());
             metadata.set(DocumentMetadataKeys.DOCUMENT_TEXT, fileContent);
             // Extract metadata
-            Map<String, String> metadataMap = tikaRestApi.getMetadata(discoveryFile.getPath());
+            Map<String, String> metadataMap = tikaRestApi.getMetadata(item.getFile());
             for (Map.Entry<String, String> entry : metadataMap.entrySet()) {
                 metadata.set(entry.getKey(), entry.getValue());
             }
         }  catch (Exception e) {
-            LOGGER.severe("Failed to extract metadata from " + discoveryFile.getPath());
+            LOGGER.severe("Failed to extract metadata from " + item.getFile());
         }
     }
-
-    abstract String getOriginalDocumentPath(DiscoveryFile discoveryFile);
-
-    abstract String getDocumentFullPath(DiscoveryFile discoveryFile);
 
 //    private void extractJlFields(DiscoveryFile discoveryFile) {
 //        LineIterator it = null;
@@ -464,18 +482,17 @@ public abstract class FileProcessor {
     }
     private void addPii(DocumentMetadata metadata) {
         // Extract PII if required
-        Project project = Project.getCurrentProject();
         String documentText = metadata.getDocumentText();
-        if (project.isPiiActive() &&
-                Stats.getInstance().getPiiDocumentsProcessed() < project.getPiiLimit()) {
+        if (options.isPiiActive() &&
+                Stats.getInstance().getPiiDocumentsProcessed() < options.getPiiLimit()) {
             String extractedPii = "";
-            if (project.isPiiInabia()) {
-                String piiToken = project.getPiiToken();
+            if (options.isPiiInabia()) {
+                String piiToken = options.getPiiToken();
                 ExtractPiiInabia extractor = new ExtractPiiInabia(piiToken);
                 extractedPii = extractor.extractPiiAsString(documentText);
             } else {
-                String key = Settings.getSettings().getAccessKeyId();
-                String secretKey = Settings.getSettings().getSecretAccessKey();
+                String key = options.getAwsAccessKeyId();
+                String secretKey = options.getAwsSecretAccessKey();
                 //new ExtractPiiAwsCLI().extractPiiAsString(documentText);
                 extractedPii = new ExtractPiiAws(key, secretKey).extractPIIBySegment(documentText).toString();
             }
@@ -490,13 +507,12 @@ public abstract class FileProcessor {
     }
     private void addSummary(DocumentMetadata metadata) {
         // Add summary if required
-        Project project = Project.getCurrentProject();
         String documentText = metadata.getDocumentText();
-        if (project.isSummarizeActive() &&
-                Stats.getInstance().getSummaryDocumentsProcessed() < project.getSummarizeLimit()) {
+        if (options.isSummarizeActive() &&
+                Stats.getInstance().getSummaryDocumentsProcessed() < options.getSummarizeLimit()) {
             String summary = "";
             SummarizeText summarizer = new SummarizeText();
-            summary = summarizer.summarizeText(documentText, project.getSummarizeModel());
+            summary = summarizer.summarizeText(documentText, options.getSummarizeModel());
             if (!summary.isEmpty()) {
                 metadata.addField(DocumentMetadataKeys.SUMMARY, summary);
             }

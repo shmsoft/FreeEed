@@ -32,7 +32,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import org.apache.tika.metadata.Metadata;
-import org.freeeed.data.index.LuceneIndex;
+import org.freeeed.engine.ProcessingItem;
+import org.freeeed.engine.ProcessingRun;
 import org.freeeed.services.Util;
 import org.freeeed.services.Project;
 import org.freeeed.services.Stats;
@@ -54,15 +55,11 @@ public class ZipFileProcessor extends FileProcessor {
     private final byte data[] = new byte[BUFFER];
 
     /**
-     * Constructor
-     *
-     * @param zipFileName Path to the file
-     * @param metadataWriter
-     * @param luceneIndex
+     * @param zipFileName path to the zip file
+     * @param run the processing run this processor is part of
      */
-    public ZipFileProcessor(String zipFileName, MetadataWriter metadataWriter, 
-            LuceneIndex luceneIndex) {
-        super(metadataWriter, luceneIndex);
+    public ZipFileProcessor(String zipFileName, ProcessingRun run) {
+        super(run);
         this.zipFileName = zipFileName;
 //        TFile.setDefaultArchiveDetector(new TArchiveDetector("zip"));
 //
@@ -176,7 +173,7 @@ public class ZipFileProcessor extends FileProcessor {
 //                }
 //
 //                if (PstProcessor.isPST(tempFile)) {
-//                    new PstProcessor(tempFile, metadataWriter, getLuceneIndex()).process();
+//                    new PstProcessor(tempFile, run).process();
 ////                } else if (NSFProcessor.isNSF(tempFile)) {
 ////                    new NSFProcessor(tempFile, metadataWriter, getLuceneIndex()).process();
 //                } else {
@@ -228,9 +225,11 @@ public class ZipFileProcessor extends FileProcessor {
 
     private void processSingleFile(String tempFile, String fileName) throws Exception {
         if (PstProcessor.isPST(tempFile)) {
-            new PstProcessor(tempFile, metadataWriter, getLuceneIndex()).process();
+            new PstProcessor(tempFile, run).process();
         } else {
-            processFileEntry(new DiscoveryFile(tempFile, fileName));
+            processFileEntry(ProcessingItem.builder(run.nextItemId(), new File(tempFile), fileName)
+                    .custodian(Project.getCurrentProject().getCurrentCustodian())
+                    .build());
         }
     }
 
@@ -345,16 +344,5 @@ public class ZipFileProcessor extends FileProcessor {
         //metadataWriter.processMap(mapWritable);
         // update stats
         Stats.getInstance().increaseItemCount();
-    }
-
-    @Override
-    String getOriginalDocumentPath(DiscoveryFile discoveryFile) {
-        // return discoveryFile.getPath().getAbsolutePath();
-        return discoveryFile.getRealFileName();
-    }
-
-    @Override
-    String getDocumentFullPath(DiscoveryFile discoveryFile) {
-        return discoveryFile.getPath().getAbsolutePath();
     }
 }
