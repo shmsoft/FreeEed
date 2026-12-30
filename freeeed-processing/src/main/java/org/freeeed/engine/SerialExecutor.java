@@ -16,6 +16,8 @@
  */
 package org.freeeed.engine;
 
+import org.apache.commons.io.FileUtils;
+
 import java.io.File;
 import java.io.IOException;
 
@@ -46,7 +48,14 @@ public final class SerialExecutor implements ItemExecutor {
 
     @Override
     public void submit(ProcessingItem item) throws IOException, InterruptedException {
-        results.handle(processor.process(item, workDir));
+        try {
+            FileUtils.deleteDirectory(workDir);
+            FileUtils.forceMkdir(workDir);
+            results.handle(processor.process(item, workDir));
+        } finally {
+            FileUtils.deleteQuietly(workDir);
+            item.discardTemporaryDir();
+        }
     }
 
     @Override

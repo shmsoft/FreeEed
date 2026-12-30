@@ -16,6 +16,8 @@
  */
 package org.freeeed.engine;
 
+import org.apache.commons.io.FileUtils;
+
 import java.io.File;
 
 /**
@@ -38,6 +40,7 @@ public final class ProcessingItem {
     private final String fullPath;
     private final String custodian;
     private final boolean hasAttachments;
+    private final File temporaryDir;
 
     private ProcessingItem(Builder builder) {
         itemId = builder.itemId;
@@ -48,6 +51,7 @@ public final class ProcessingItem {
         fullPath = builder.fullPath;
         custodian = builder.custodian;
         hasAttachments = builder.hasAttachments;
+        temporaryDir = builder.temporaryDir;
     }
 
     /**
@@ -101,6 +105,21 @@ public final class ProcessingItem {
         return hasAttachments;
     }
 
+    /**
+     * A directory that was made to hold the file of this item and nothing else, or null. It is
+     * of no use once the result of the item has been handled.
+     */
+    public File getTemporaryDir() {
+        return temporaryDir;
+    }
+
+    /** Removes the temporary directory of this item, if it has one. */
+    public void discardTemporaryDir() {
+        if (temporaryDir != null) {
+            FileUtils.deleteQuietly(temporaryDir);
+        }
+    }
+
     public static final class Builder {
         private final long itemId;
         private final File file;
@@ -110,6 +129,7 @@ public final class ProcessingItem {
         private String fullPath;
         private String custodian = "";
         private boolean hasAttachments;
+        private File temporaryDir;
 
         private Builder(long itemId, File file, String originalName) {
             this.itemId = itemId;
@@ -141,6 +161,15 @@ public final class ProcessingItem {
 
         public Builder hasAttachments(boolean hasAttachments) {
             this.hasAttachments = hasAttachments;
+            return this;
+        }
+
+        /**
+         * @param temporaryDir a directory made to hold the file of this item and nothing else;
+         * it is removed once the result of the item has been handled
+         */
+        public Builder temporaryDir(File temporaryDir) {
+            this.temporaryDir = temporaryDir;
             return this;
         }
 

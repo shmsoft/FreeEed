@@ -47,6 +47,7 @@ public final class ProcessingRun {
     /** Hands an item over for processing. Once the run is stopped, items are dropped. */
     public void submit(ProcessingItem item) throws IOException, InterruptedException {
         if (cancelled.getAsBoolean()) {
+            item.discardTemporaryDir();
             return;
         }
         executor.submit(item);

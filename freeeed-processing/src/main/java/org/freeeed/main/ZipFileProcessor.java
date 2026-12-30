@@ -16,6 +16,7 @@
  */
 package org.freeeed.main;
 
+import org.apache.commons.io.FileUtils;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -207,6 +208,8 @@ public class ZipFileProcessor extends FileProcessor {
     private void processZipEntry(ZipInputStream zipInputStream, ZipEntry zipEntry) throws Exception {
         // uncompress and write to temporary file
         String tempFile = writeZipEntry(zipInputStream, zipEntry);
+        // the directory writeZipEntry made for this entry alone
+        File tempDir = new File(tempFile).getParentFile();
         // this file can be mbox file and the file can be extracted and processed separately
         if(tempFile.endsWith(".mbox")){
             File outputDir = new File(Project.getCurrentProject().getMboxOutputDir());
@@ -214,21 +217,38 @@ public class ZipFileProcessor extends FileProcessor {
             {
                 outputDir.mkdirs();
             }
-            List<String> emailFiles = MboxToEmlConverter.convertMboxToEml(tempFile, zipEntry.getName(), outputDir.getPath());
+            List<String> emailFiles;
+            try {
+                emailFiles = MboxToEmlConverter.convertMboxToEml(tempFile, zipEntry.getName(), outputDir.getPath());
+            } finally {
+                // the messages are now files of their own; the copy of the mailbox is done with
+                FileUtils.deleteQuietly(tempDir);
+            }
             for (String eml : emailFiles) {
-                processSingleFile(eml, eml);
+                processSingleFile(eml, eml, null);
             }
         }else {
-            processSingleFile(tempFile, zipEntry.getName());
+            processSingleFile(tempFile, zipEntry.getName(), tempDir);
         }
     }
 
-    private void processSingleFile(String tempFile, String fileName) throws Exception {
+    /**
+     * @param tempDir the directory made to hold this file alone, to be removed when the file is
+     * done with; null if there is none
+     */
+    private void processSingleFile(String tempFile, String fileName, File tempDir) throws Exception {
         if (PstProcessor.isPST(tempFile)) {
-            new PstProcessor(tempFile, run).process();
+            try {
+                new PstProcessor(tempFile, run).process();
+            } finally {
+                // the mailbox has been unpacked and its messages handed over
+                run.awaitIdle();
+                FileUtils.deleteQuietly(tempDir);
+            }
         } else {
             processFileEntry(ProcessingItem.builder(run.nextItemId(), new File(tempFile), fileName)
                     .custodian(Project.getCurrentProject().getCurrentCustodian())
+                    .temporaryDir(tempDir)
                     .build());
         }
     }

@@ -60,7 +60,8 @@ public final class DocumentProcessor {
      * if the options ask for them.
      *
      * @param item the document
-     * @param workDir a directory for this call alone, for the files it makes on the way
+     * @param workDir an empty directory for this call alone. The preview the result points to
+     * is made in it. The image is not: see {@link #createImage}.
      * @return the result; never null. A failure is reported in the result, not thrown.
      */
     public ProcessingResult process(ProcessingItem item, File workDir) {
@@ -98,8 +99,9 @@ public final class DocumentProcessor {
         if (exceptionMessage != null) {
             return result.error(exceptionMessage).build();
         }
+        File imageFile = null;
         if (options.isCreatePdf()) {
-            OfficePrint.getInstance().createPdf(item.getFile(), item.getOriginalName());
+            imageFile = createImage(item);
         }
         if (options.isPreview()) {
             try {
@@ -108,11 +110,8 @@ public final class DocumentProcessor {
                 result.previewFailed(e.getMessage());
             }
         }
-        if (options.isCreatePdf()) {
-            File imageFile = new File(item.getFile().getPath() + ".pdf");
-            if (imageFile.exists()) {
-                result.imageFile(imageFile);
-            }
+        if (imageFile != null && imageFile.exists()) {
+            result.imageFile(imageFile);
         }
         return result.build();
     }
@@ -136,14 +135,23 @@ public final class DocumentProcessor {
         }
     }
 
+    /**
+     * Makes the PDF image of the document.
+     *
+     * The image is not made in the work directory. The imaging code writes it, and the files it
+     * makes on the way, next to the file it is given, and whether it succeeds depends on the
+     * path of that file. Imaging a copy in the work directory would therefore give some
+     * documents an image they do not get today. Until that is decided, the image stays where it
+     * always was: next to the file of the item.
+     *
+     * @return where the image is if one was made; it may not exist
+     */
+    private File createImage(ProcessingItem item) {
+        OfficePrint.getInstance().createPdf(item.getFile(), item.getOriginalName());
+        return new File(item.getFile().getPath() + ".pdf");
+    }
+
     private File createPreview(ProcessingItem item, File workDir) throws Exception {
-        //first make sure the output directory is empty
-        if (workDir.exists()) {
-            Util.deleteDirectory(workDir);
-        }
-
-        workDir.mkdirs();
-
         //convert using open office (special processing for eml files)
         String outputHtmlFileName = workDir.getPath() + File.separator + item.getFile().getName() + ".html";
         File outputHtmlFile = new File(outputHtmlFileName);

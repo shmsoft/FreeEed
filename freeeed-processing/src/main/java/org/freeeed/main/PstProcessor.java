@@ -16,6 +16,7 @@
  */
 package org.freeeed.main;
 
+import org.apache.commons.io.FileUtils;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
@@ -82,8 +83,14 @@ public class PstProcessor {
         if (pstDirFile.exists()) {
             Util.deleteDirectory(pstDirFile);
         }
-        extractEmails(outputDir);
-        collectEmails(outputDir, false, ProcessingItem.NO_PARENT);
+        try {
+            extractEmails(outputDir);
+            collectEmails(outputDir, false, ProcessingItem.NO_PARENT);
+        } finally {
+            // The unpacked messages are scratch: once each has been handled, they go.
+            run.awaitIdle();
+            FileUtils.deleteQuietly(pstDirFile);
+        }
     }
 
     /**

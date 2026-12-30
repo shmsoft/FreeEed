@@ -30,8 +30,11 @@ import java.io.IOException;
  * <ul>
  * <li>Results reach the handler one at a time, in the order the items were submitted. Document
  * ids, duplicate masters and the order of the output all follow from it.</li>
- * <li>Each call of the per-document step gets a work directory that no other call uses at the
- * same time.</li>
+ * <li>Each call of the per-document step gets a work directory that exists, is empty, and is
+ * used by no other call at the same time. The files a result points to are in it, so it is
+ * removed only after the result has been handled.</li>
+ * <li>Once the result of an item has been handled, the executor calls
+ * {@link ProcessingItem#discardTemporaryDir}.</li>
  * <li>{@link #submit} may block. That is how an executor holds back the listing of documents
  * when it has enough work in hand.</li>
  * <li>The file of an item is read from the time it is submitted until its result has been
