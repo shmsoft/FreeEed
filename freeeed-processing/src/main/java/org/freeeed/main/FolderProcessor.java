@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -77,12 +78,19 @@ public class FolderProcessor extends FileProcessor {
     }
 
 
+    /**
+     * List the files under a directory, in path order.
+     *
+     * The order is part of the result: documents are numbered, and the master copy of a set of
+     * duplicates is chosen, in the order the files are processed. A sorted set makes that the same
+     * on every run and on every file system.
+     */
     public static Set<String> listFiles(String dir) throws IOException {
         try (Stream<Path> stream = Files.walk(Paths.get(dir))) {
             return stream
                     .filter(file -> !Files.isDirectory(file))
                     .map(Path::toString)
-                    .collect(Collectors.toSet());
+                    .collect(Collectors.toCollection(TreeSet::new));
         }
     }
     private void processFolder()
